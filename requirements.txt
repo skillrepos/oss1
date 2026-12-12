@@ -1,0 +1,20 @@
+# Codespaces have no GPU, so install the CPU-only build of PyTorch. The default
+# build adds several GB of NVIDIA GPU libraries and makes setup much slower.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0+cpu; sys_platform == "linux"    # Codespaces / Linux
+torch==2.15.0; sys_platform != "linux"        # Mac and Windows
+
+# ── Open-source decision model used in Lab 2 (fine-tune + serve) ─────────
+# Provides the laya-train and laya-serve commands.
+laya[serve]==0.5.12
+
+# fastapi 0.165.1 (pulled in by laya[serve]) fails on every request with
+# opentelemetry-api 1.46.0 ("get_logger() takes 1 positional argument").
+# Keep this pin until fastapi releases a fix.
+opentelemetry-api==1.45.3
+
+# ── TypeSafe's official Jev SDK, pointed at local servers in Lab 1 ───────
+typesafe-sdk==0.7.6
+
+# ── HTTP calls to Ollama and laya-serve ──────────────────────────────────
+requests>=2.32

@@ -1,0 +1,24 @@
+{
+  "model": "tev1:0.8b",
+  "state": {"ticket": "I was charged twice for my March subscription. Please refund the extra payment today."},
+  "questions": {
+    "team": {
+      "type": "choice",
+      "instructions": "Which team should handle this ticket?",
+      "criteria": {
+        "billing": "Charges, invoices, refunds, payment methods",
+        "technical": "Bugs, errors, outages, slow performance",
+        "account": "Login, passwords, permissions, profile changes"
+      }
+    },
+    "refund": {
+      "type": "noul",
+      "instructions": "Does the customer explicitly ask for a refund?"
+    },
+    "urgency": {
+      "type": "score",
+      "instructions": "How urgent is this ticket?",
+      "criteria": ["Routine", "Soon", "Immediate"]
+    }
+  }
+}

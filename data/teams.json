@@ -1,0 +1,7 @@
+{
+  "atlas": "billing: charges, invoices, refunds, payment methods, tax documents",
+  "beacon": "access: login failures, single sign-on, two-factor codes, locked accounts, user permissions",
+  "comet": "integrations: the API, webhooks, data import and export, third-party connectors",
+  "delta": "reliability: outages, slow pages, error screens, failed jobs, missing or lost data",
+  "echo": "plan changes: cancellations, upgrades, downgrades, adding or removing seats, renewals"
+}

@@ -1,0 +1,78 @@
+# make_data.py - a regular LLM writes labeled training examples for a decision model
+#
+# The LLM is the "teacher". It knows what each Lumina Cloud team handles, so it
+# can write tickets for a team. The decision model never sees those
+# descriptions: it learns the team codenames from the examples alone.
+
+import argparse
+import json
+import os
+
+import requests
+
+OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434")
+TEACHER = os.environ.get("OLLAMA_MODEL", "llama3.2:3b")
+
+# Codename -> what that team handles. Only the teacher LLM reads the descriptions.
+TEAMS = json.load(open("../data/teams.json"))
+
+# The question the decision model will be trained on: codenames with no descriptions.
+QUESTION = {
+    "type": "choice",
+    "instructions": "Which internal team queue should handle this ticket?",
+    "criteria": {name: None for name in TEAMS},
+}
+
+
+# ── 1. Ask the teacher LLM for tickets that belong to one team ───────────────
+def write_tickets(description, count):
+    prompt = (
+        "You write realistic customer support tickets for Lumina Cloud, a software company.\n"
+        f"Write {count} different tickets for the team that handles {description}.\n"
+        "Each ticket is one or two sentences in the customer's own words. "
+        "Do not mention any team name.\n"
+        'Reply with JSON only: {"tickets": ["...", "..."]}'
+    )
+    resp = requests.post(
+        f"{OLLAMA_URL}/api/chat",
+        json={
+            "model": TEACHER,
+            "messages": [{"role": "user", "content": prompt}],
+            "format": "json",
+            "stream": False,
+            "options": {"temperature": 0.9},
+        },
+        timeout=600,
+    )
+    resp.raise_for_status()
+    tickets = json.loads(resp.json()["message"]["content"]).get("tickets", [])
+    return [t if isinstance(t, str) else json.dumps(t) for t in tickets][:count]
+
+
+# ── 2. One training example: the state, the question, and the expected answer ─
+def to_example(ticket, team):
+    return {"state": ticket, "questions": {"team": QUESTION}, "expected": {"team": team}}
+
+
+# ── 3. Generate for every team and save one JSON object per line ─────────────
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--per-team", type=int, default=2)
+    parser.add_argument("--out", default="../data/generated.jsonl")
+    args = parser.parse_args()
+
+    examples = []
+    for team, description in TEAMS.items():
+        print(f"asking {TEACHER} for {args.per_team} '{team}' tickets ...", flush=True)
+        for ticket in write_tickets(description, args.per_team):
+            print(f"   [{team}] {ticket}")
+            examples.append(to_example(ticket, team))
+
+    with open(args.out, "w") as out:
+        for example in examples:
+            out.write(json.dumps(example) + "\n")
+    print(f"\nwrote {len(examples)} labeled examples to {args.out}")
+
+
+if __name__ == "__main__":
+    main()

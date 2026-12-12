@@ -1,0 +1,54 @@
+{
+    // Starts from the plain base image. scripts/pysetup.sh builds the Python
+    // environment, scripts/startOllama.sh installs Ollama and pulls the three
+    // models the labs use, and scripts/getModels.sh downloads the model that
+    // Lab 2 fine-tunes. Expect about 10 minutes the first time.
+    //
+    // Once a ready-made image exists for this course (the same approach as
+    // skillrepos/ai-aip), replace "image" with the line below and remove "features":
+    // "image": "ghcr.io/skillrepos/oss1-devcontainer:latest",
+    "image": "mcr.microsoft.com/devcontainers/base:bookworm",
+    "remoteEnv": {
+        "OLLAMA_MODEL": "llama3.2:3b",
+        "S1_MODEL": "tev1:0.8b"
+    },
+    "hostRequirements": {
+       "cpus": 4,
+       "memory": "16gb",
+       "storage": "32gb"
+    },
+    "features": {
+       "ghcr.io/devcontainers/features/github-cli:1": {},
+       "ghcr.io/devcontainers/features/python:1": { "version": "3.12" }
+    },
+    "customizations": {
+        "vscode": {
+            "settings": {
+                "python.terminal.activateEnvInCurrentTerminal": true,
+                "python.defaultInterpreterPath": "${containerWorkspaceFolder}/py_env/bin/python",
+                "github.copilot.editor.enable": false, // Disables Copilot globally
+                "github.copilot.editor.enableAutoCompletions": false, // Disables inline suggestions
+                "github.copilot.chat.enabled": false, // Disables Copilot Chat
+                "chat.commandCenter.enabled": false, // Hides the Copilot Chat button in the title bar
+                "workbench.startupEditor": "readme",
+                // Open Markdown files in preview mode by default
+                "workbench.editorAssociations": {
+                    "*.md": "vscode.markdown.preview.editor"
+                },
+                // Merge Info: yellow bands in starter files marking code still to merge in (set to false to turn off)
+                "mergeInfo.skeletonHighlights": true,
+                // Merge Info: blue/red notes on files students only read (set to false to turn off)
+                "mergeInfo.reviewHighlights": true
+            },
+            "extensions": [
+               "mathematic.vscode-pdf"
+            ]
+        }
+    },
+    "postCreateCommand": "bash -i scripts/pysetup.sh py_env && bash -i scripts/startOllama.sh && bash -i scripts/getModels.sh",
+    "postStartCommand" : "nohup bash -c 'ollama serve &' > /tmp/ollama-serve.log 2>&1",
+    // Install the local Merge Info extension (.vsix) once VS Code attaches; retries while VS Code starts, never blocks attach.
+    "postAttachCommand": {
+        "merge-info": "nohup bash -c 'for i in 1 2 3 4 5 6; do code --install-extension ${containerWorkspaceFolder}/.devcontainer/merge-info-0.3.1.vsix --force && break; sleep 10; done' >/tmp/merge-info-install.log 2>&1 &"
+    }
+}

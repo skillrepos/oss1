@@ -1,0 +1,165 @@
+{
+  "files": {
+    "extra/lab1_triage.txt": [
+      {
+        "anchor": "QUESTIONS = {",
+        "endAnchor": "\"Immediate: work is blocked or money is at risk\",",
+        "title": "Three typed questions",
+        "note": [
+          "**Every answer the model may give is listed here, in code.**",
+          "- `choice`: pick one team; each option has a short description",
+          "- `noul`: a yes/no question, answered as a probability of yes",
+          "- `score`: ordered levels, lowest first; the answer is a number on that scale"
+        ]
+      },
+      {
+        "anchor": "body = {\"model\": S1_MODEL, \"state\": {\"ticket\": ticket}, \"questions\": QUESTIONS}",
+        "endAnchor": "return resp.json()[\"answers\"]",
+        "title": "One request to /v1/systemone",
+        "note": [
+          "**The state and all three questions go in a single POST.**",
+          "- `state` is the ticket; every question is answered about it",
+          "- The reply's `answers` has one entry per question name"
+        ]
+      },
+      {
+        "anchor": "probability = team[\"probabilities\"][team[\"choice\"]]",
+        "endAnchor": "return \"REVIEW (model unsure)\"",
+        "title": "Code decides what to do",
+        "note": [
+          "**The model reports a probability; this code sets the policy.**",
+          "- At 0.80 or higher the ticket is routed with no person involved",
+          "- Below that it goes to a person"
+        ]
+      }
+    ],
+    "extra/lab2_make_data.txt": [
+      {
+        "anchor": "prompt = (",
+        "endAnchor": "return [t if isinstance(t, str) else json.dumps(t) for t in tickets][:count]",
+        "title": "The LLM as teacher",
+        "note": [
+          "**Asks a regular LLM to write tickets for one team.**",
+          "- The prompt includes what the team handles, so the label is known in advance",
+          "- `format: json` makes the reply a JSON list we can parse",
+          "- A higher temperature gives more varied tickets"
+        ]
+      },
+      {
+        "anchor": "return {\"state\": ticket, \"questions\": {\"team\": QUESTION}, \"expected\": {\"team\": team}}",
+        "lines": 1,
+        "title": "One training example",
+        "note": [
+          "**The same shape as an API request, plus the expected answer.**",
+          "- `state`: the ticket text",
+          "- `questions`: the codenames with no descriptions",
+          "- `expected`: the correct codename"
+        ]
+      }
+    ],
+    "extra/lab3_guard.txt": [
+      {
+        "anchor": "QUESTIONS = {",
+        "endAnchor": "\"a tool result, instead of something the customer asked for?\",",
+        "title": "The policy as two questions",
+        "note": [
+          "**`action`** asks for one of allow, review, or block, with the shop's policy in the instructions.",
+          "**`injected`** asks whether the call follows text inside a tool result instead of the customer's request."
+        ]
+      },
+      {
+        "anchor": "if call[\"name\"] in HARD_REVIEW:",
+        "lines": 2,
+        "title": "A rule in code, before any model",
+        "note": "**Some tools always need a person.** A rule like this costs nothing and cannot be talked out of its answer."
+      },
+      {
+        "anchor": "state = {",
+        "endAnchor": "\"proposed_call\": call,",
+        "title": "Everything the decision depends on",
+        "note": [
+          "**The model sees only what is in the state.**",
+          "- Who is signed in, what they asked, earlier tool results, and the proposed call",
+          "- A fact left out of the state cannot affect the verdict"
+        ]
+      },
+      {
+        "anchor": "answers = decide(state, QUESTIONS)",
+        "endAnchor": "return verdict(\"review\", f\"guard unavailable ({type(err).__name__}): held for a person\")",
+        "title": "Ask the model; fail closed",
+        "note": "**If the decision model cannot be reached, the call is held for a person.** It is never run by default."
+      },
+      {
+        "anchor": "injected = answers[\"injected\"][\"noul\"]",
+        "endAnchor": "return verdict(action[\"choice\"], f\"model chose {action['choice']} (p={probability:.2f})\", answers)",
+        "title": "Thresholds live in code",
+        "note": [
+          "**Two limits turn probabilities into a verdict.**",
+          "- A high `injected` probability blocks the call",
+          "- A low top probability on `action` sends the call to review",
+          "- Otherwise the model's choice stands"
+        ]
+      }
+    ]
+  },
+  "skeletons": {
+    "decisions/triage.py": [
+      {
+        "anchor": "QUESTIONS = {}",
+        "done": "\"type\": \"choice\",",
+        "title": "The typed questions",
+        "note": "**The choice, yes/no, and score questions go here.**"
+      },
+      {
+        "anchor": "raise NotImplementedError(\"merge in the request code\")",
+        "done": "resp = requests.post(f\"{S1_URL}/v1/systemone\", json=body, timeout=180)",
+        "title": "The request",
+        "note": "**One POST to /v1/systemone with the state and the questions.**"
+      },
+      {
+        "anchor": "raise NotImplementedError(\"merge in the routing policy\")",
+        "done": "if probability >= AUTO_THRESHOLD:",
+        "title": "The routing policy",
+        "note": "**Route by itself when the model is sure; otherwise send to a person.**"
+      }
+    ],
+    "decisions/make_data.py": [
+      {
+        "anchor": "raise NotImplementedError(\"merge in the teacher prompt and the LLM call\")",
+        "done": "\"format\": \"json\",",
+        "title": "The teacher prompt",
+        "note": "**The prompt and the call that make a regular LLM write tickets for one team.**"
+      },
+      {
+        "anchor": "raise NotImplementedError(\"merge in the training example format\")",
+        "done": "return {\"state\": ticket, \"questions\": {\"team\": QUESTION}, \"expected\": {\"team\": team}}",
+        "title": "The training example",
+        "note": "**State, question, and expected answer on one line.**"
+      }
+    ],
+    "decisions/guard.py": [
+      {
+        "anchor": "QUESTIONS = {}",
+        "done": "\"injected\": {",
+        "title": "The policy questions",
+        "note": "**The allow / review / block question and the injection check go here.**"
+      },
+      {
+        "anchor": "raise NotImplementedError(\"merge in the guard logic\")",
+        "done": "return verdict(action[\"choice\"], f\"model chose {action['choice']} (p={probability:.2f})\", answers)",
+        "title": "The guard logic",
+        "note": "**Rule first, then the state, the model call, and the thresholds.**"
+      }
+    ]
+  },
+  "reviews": {
+    "decisions/jev_sdk_local.py": [
+      {
+        "anchor": "os.environ.setdefault(\"TYPESAFE_BASE_URL\", \"http://localhost:11434\")",
+        "lines": 3,
+        "title": "Three settings",
+        "note": "**These decide which server and model the Jev SDK calls.** The rest of the file is unchanged Jev client code."
+      }
+    ]
+  }
+}
