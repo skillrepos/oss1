@@ -43,7 +43,7 @@
 
 ### Steps
 
-1. Two decision models were downloaded when the codespace was built. In the *TERMINAL* tab, confirm the first one is present. The pull finishes at once because the files are already there.
+1. Three decision models were downloaded when the codespace was built. In the *TERMINAL* tab, confirm the first one is present. The pull finishes at once because the files are already there.
 ```
 ollama pull tev1:0.8b
 ```
