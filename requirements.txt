@@ -4,8 +4,9 @@
 torch==2.15.0+cpu; sys_platform == "linux"    # Codespaces / Linux
 torch==2.15.0; sys_platform != "linux"        # Mac and Windows
 
-# ── Open-source decision model used in Lab 2 (fine-tune + serve) ─────────
-# Provides the laya-train and laya-serve commands.
+# ── Open-source decision model used in Lab 2 (fit a customized model) ────
+# Provides laya.Agent for fit_router.py and ask_router.py, and the
+# laya-serve command for serving a model outside the labs.
 laya[serve]==0.5.12
 
 # fastapi 0.165.1 (pulled in by laya[serve]) fails on every request with
@@ -16,5 +17,5 @@ opentelemetry-api==1.45.3
 # ── TypeSafe's official Jev SDK, pointed at local servers in Lab 1 ───────
 typesafe-sdk==0.7.6
 
-# ── HTTP calls to Ollama and laya-serve ──────────────────────────────────
+# ── HTTP calls to Ollama ─────────────────────────────────────────────────
 requests>=2.32

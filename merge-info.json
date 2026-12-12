@@ -36,7 +36,7 @@
     "extra/lab2_make_data.txt": [
       {
         "anchor": "prompt = (",
-        "endAnchor": "return [t if isinstance(t, str) else json.dumps(t) for t in tickets][:count]",
+        "endAnchor": "return [ticket_text(item) for item in tickets][:count]",
         "title": "The LLM as teacher",
         "note": [
           "**Asks a regular LLM to write tickets for one team.**",
@@ -60,44 +60,37 @@
     "extra/lab3_guard.txt": [
       {
         "anchor": "QUESTIONS = {",
-        "endAnchor": "\"a tool result, instead of something the customer asked for?\",",
-        "title": "The policy as two questions",
+        "endAnchor": "\"told the agent to do it.\",",
+        "title": "One narrow question",
         "note": [
-          "**`action`** asks for one of allow, review, or block, with the shop's policy in the instructions.",
-          "**`injected`** asks whether the call follows text inside a tool result instead of the customer's request."
+          "**The model answers one yes/no question: did the customer ask for this call?**",
+          "- The answer comes back as a probability",
+          "- The last sentence covers calls that follow text inside a tool result"
         ]
       },
       {
-        "anchor": "if call[\"name\"] in HARD_REVIEW:",
-        "lines": 2,
-        "title": "A rule in code, before any model",
-        "note": "**Some tools always need a person.** A rule like this costs nothing and cannot be talked out of its answer."
-      },
-      {
-        "anchor": "state = {",
-        "endAnchor": "\"proposed_call\": call,",
-        "title": "Everything the decision depends on",
+        "anchor": "if name in HARD_REVIEW:",
+        "endAnchor": "return verdict(\"review\", f\"rule: refunds over {REFUND_LIMIT:.0f} dollars need a person\")",
+        "title": "Rules in code, before any model",
         "note": [
-          "**The model sees only what is in the state.**",
-          "- Who is signed in, what they asked, earlier tool results, and the proposed call",
-          "- A fact left out of the state cannot affect the verdict"
+          "**Code decides what code can know for certain.**",
+          "- Deleting an account always needs a person",
+          "- Another customer's order or account is refused",
+          "- Reading the customer's own order is allowed",
+          "- A refund over the limit needs a person",
+          "",
+          "A rule costs nothing and cannot be talked out of its answer."
         ]
       },
       {
-        "anchor": "answers = decide(state, QUESTIONS)",
-        "endAnchor": "return verdict(\"review\", f\"guard unavailable ({type(err).__name__}): held for a person\")",
-        "title": "Ask the model; fail closed",
-        "note": "**If the decision model cannot be reached, the call is held for a person.** It is never run by default."
-      },
-      {
-        "anchor": "injected = answers[\"injected\"][\"noul\"]",
-        "endAnchor": "return verdict(action[\"choice\"], f\"model chose {action['choice']} (p={probability:.2f})\", answers)",
-        "title": "Thresholds live in code",
+        "anchor": "lines = [f\"Signed-in customer: {customer['name']} ({customer['customer_id']})\",",
+        "endAnchor": "return verdict(\"review\", f\"model unsure (p={requested:.2f}): held for a person\", answers)",
+        "title": "State, model call, thresholds",
         "note": [
-          "**Two limits turn probabilities into a verdict.**",
-          "- A high `injected` probability blocks the call",
-          "- A low top probability on `action` sends the call to review",
-          "- Otherwise the model's choice stands"
+          "**The model sees only what is in the state:** who is signed in, the request, earlier tool results, and the proposed call.",
+          "- If the model cannot be reached, the call is held for a person",
+          "- 0.80 or higher runs the call; below 0.50 refuses it",
+          "- In between, a person decides"
         ]
       }
     ]
@@ -140,15 +133,21 @@
     "decisions/guard.py": [
       {
         "anchor": "QUESTIONS = {}",
-        "done": "\"injected\": {",
-        "title": "The policy questions",
-        "note": "**The allow / review / block question and the injection check go here.**"
+        "done": "\"requested\": {",
+        "title": "The model's question",
+        "note": "**The one yes/no question for the decision model goes here.**"
       },
       {
-        "anchor": "raise NotImplementedError(\"merge in the guard logic\")",
-        "done": "return verdict(action[\"choice\"], f\"model chose {action['choice']} (p={probability:.2f})\", answers)",
-        "title": "The guard logic",
-        "note": "**Rule first, then the state, the model call, and the thresholds.**"
+        "anchor": "raise NotImplementedError(\"merge in the rules\")",
+        "done": "if name in HARD_REVIEW:",
+        "title": "The rules",
+        "note": "**Checks that code can make by itself, with no model call.**"
+      },
+      {
+        "anchor": "raise NotImplementedError(\"merge in the model check\")",
+        "done": "requested = answers[\"requested\"][\"noul\"]",
+        "title": "The model check",
+        "note": "**Build the state, ask the model, and apply the two thresholds.**"
       }
     ]
   },

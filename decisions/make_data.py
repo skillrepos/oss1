@@ -24,6 +24,13 @@ QUESTION = {
 }
 
 
+def ticket_text(item):
+    """Return the ticket as plain text, even when the LLM wraps it in an object."""
+    if isinstance(item, dict):
+        return max((str(value) for value in item.values()), key=len)
+    return str(item)
+
+
 # ── 1. Ask the teacher LLM for tickets that belong to one team ───────────────
 def write_tickets(description, count):
     raise NotImplementedError("merge in the teacher prompt and the LLM call")

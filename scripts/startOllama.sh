@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # startOllama.sh - install Ollama and download the models the labs use.
 #   tev1:0.8b    decision model (Together AI)          Labs 1 and 3
+#   tev1:4b      larger decision model, the guard     Lab 3
 #   laya         decision model (Convai Innovations)   Lab 1
 #   llama3.2:3b  regular LLM: data teacher and agent   Labs 2 and 3
 set -euo pipefail
@@ -39,7 +40,7 @@ if ! curl -fsS http://127.0.0.1:11434/api/tags >/dev/null 2>&1; then
   exit 1
 fi
 
-for model in tev1:0.8b laya llama3.2:3b; do
+for model in tev1:0.8b tev1:4b laya llama3.2:3b; do
   ollama pull "${model}"
 done
 ollama list

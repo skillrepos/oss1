@@ -24,6 +24,13 @@ QUESTION = {
 }
 
 
+def ticket_text(item):
+    """Return the ticket as plain text, even when the LLM wraps it in an object."""
+    if isinstance(item, dict):
+        return max((str(value) for value in item.values()), key=len)
+    return str(item)
+
+
 # ── 1. Ask the teacher LLM for tickets that belong to one team ───────────────
 def write_tickets(description, count):
     prompt = (
@@ -31,7 +38,8 @@ def write_tickets(description, count):
         f"Write {count} different tickets for the team that handles {description}.\n"
         "Each ticket is one or two sentences in the customer's own words. "
         "Do not mention any team name.\n"
-        'Reply with JSON only: {"tickets": ["...", "..."]}'
+        'Reply with JSON only, in exactly this shape: {"tickets": ["first ticket", "second ticket"]}. '
+        "Every item is plain text, not an object."
     )
     resp = requests.post(
         f"{OLLAMA_URL}/api/chat",
@@ -46,7 +54,7 @@ def write_tickets(description, count):
     )
     resp.raise_for_status()
     tickets = json.loads(resp.json()["message"]["content"]).get("tickets", [])
-    return [t if isinstance(t, str) else json.dumps(t) for t in tickets][:count]
+    return [ticket_text(item) for item in tickets][:count]
 
 
 # ── 2. One training example: the state, the question, and the expected answer ─

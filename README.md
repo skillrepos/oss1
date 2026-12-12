@@ -24,6 +24,8 @@ Click here ➡️  [![Open in GitHub Codespaces](https://github.com/codespaces/b
 
 **3. Then click on the option to create a new codespace.**
 
+![Creating a new codespace](./images/oss1.png?raw=true "Creating a new codespace")
+
 This will run for several minutes while it gets everything ready.
 
 The codespace may open in Restricted Mode with a banner asking whether you trust the authors
@@ -31,7 +33,7 @@ of the files. Click **Trust Folder & Continue**.
 
 ![Trust workspace](./images/ollama48.png?raw=true "Trust workspace")
 
-After the initial startup, it will run a script to setup the python environment, install needed python pieces, install Ollama, and then download the models we will use. This will take around 10 more minutes to run.
+After the initial startup, it will run a script to setup the python environment, install needed python pieces, install Ollama, and then download the models we will use. This will take around 12 more minutes to run.
 
 The codespace is ready to use when its terminal returns to a prompt.
 
@@ -45,7 +47,9 @@ This loads each model into memory once, so the first step of a lab is not the sl
 python scripts/warmup.py
 ```
 
-Every line of the output should start with `ok`. (If you happen to hit an error where the script gets interrupted, just run it again.)
+Every line of the output should start with `ok`. (If you happen to hit an error where the script gets interrupted, run it again.)
+
+![Warm-up script output](./images/oss2.png?raw=true "Warm-up script output")
 
 <br><br>
 
@@ -70,6 +74,6 @@ You can either open it in a separate browser instance or open it in the codespac
 
 - **`model requires a newer version of Ollama`**: run `ollama --version`. The labs need 0.40 or later. Re-run `curl -fsSL https://ollama.com/install.sh | sh`.
 - **`connection refused` on port 11434**: the Ollama server is not running. Start it with `ollama serve &`.
-- **`connection refused` on port 8000 in Lab 2**: the model server from step 7 of that lab is not running in the second terminal.
 - **A step that uses llama3.2 seems stuck**: replies take 30 seconds to 2 minutes on the codespace CPU.
-- **`laya-train` cannot find the base model**: run `bash scripts/getModels.sh` to download it.
+- **Lab 2 stops to download a model, or cannot find one**: run `bash scripts/getModels.sh` from the top of the repo.
+- **`../models/lumina-router not found` in Lab 2**: run `python fit_router.py` (step 5) before `python ask_router.py`.

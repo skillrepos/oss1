@@ -1,14 +1,23 @@
-# ask_router.py - ask the stock model and your fine-tuned model the same question
+# ask_router.py - ask the stock model and your fitted model the same question
 #
-# Both models are served by laya-serve on port 8000. The question lists the
-# Lumina Cloud team codenames with no descriptions.
+# The question lists the Lumina Cloud team codenames with no descriptions.
+# The stock model answers first, then the layer saved by fit_router.py is
+# loaded on top of it and the same model answers again.
 
+import contextlib
+import io
 import json
+import os
 import sys
+import warnings
 
-from s1 import decide
+os.environ.setdefault("TRANSFORMERS_VERBOSITY", "error")
+os.environ.setdefault("HF_HUB_DISABLE_PROGRESS_BARS", "1")
+warnings.filterwarnings("ignore")
 
-SERVER = "http://localhost:8000"
+import laya
+
+FITTED = "../models/lumina-router"
 TEAMS = json.load(open("../data/teams.json"))
 QUESTION = {
     "type": "choice",
@@ -16,13 +25,24 @@ QUESTION = {
     "criteria": {name: None for name in TEAMS},
 }
 
+if not os.path.exists(os.path.join(FITTED, "heads.npz")):
+    sys.exit(f"{FITTED} not found - run  python fit_router.py  first.")
+
 ticket = sys.argv[1] if len(sys.argv) > 1 else "Our SSO login stopped working after we changed email domains."
 print(f"\nticket: {ticket}\n")
 
-for label, model in (("stock model", "english"), ("your fine-tuned model", "lumina-router")):
-    answer = decide(ticket, {"team": QUESTION}, model=model, url=SERVER)["team"]
+
+def show(label, agent):
+    answer = agent.predict(ticket, {"team": QUESTION})["answers"]["team"]
     ranked = sorted(answer["probabilities"].items(), key=lambda item: -item[1])
-    print(f"{label:<22} -> {answer['choice']:<7} " + "  ".join(f"{name} {p:.2f}" for name, p in ranked))
+    print(f"{label:<12} -> {answer['choice']:<7} " + "  ".join(f"{name} {p:.2f}" for name, p in ranked))
+
+
+with contextlib.redirect_stdout(io.StringIO()):   # hide the library's startup notice
+    agent = laya.Agent(vegaml=True)
+show("stock model", agent)
+agent.load_calibration(FITTED)
+show("your model", agent)
 
 print("\nwhat each codename means (the models were never shown this):")
 for name, description in TEAMS.items():

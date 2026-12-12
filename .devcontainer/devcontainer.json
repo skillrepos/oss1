@@ -1,8 +1,8 @@
 {
     // Starts from the plain base image. scripts/pysetup.sh builds the Python
-    // environment, scripts/startOllama.sh installs Ollama and pulls the three
+    // environment, scripts/startOllama.sh installs Ollama and pulls the four
     // models the labs use, and scripts/getModels.sh downloads the model that
-    // Lab 2 fine-tunes. Expect about 10 minutes the first time.
+    // Lab 2 customizes. Expect about 12 minutes the first time.
     //
     // Once a ready-made image exists for this course (the same approach as
     // skillrepos/ai-aip), replace "image" with the line below and remove "features":
