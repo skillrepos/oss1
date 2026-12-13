@@ -16,6 +16,8 @@ warnings.filterwarnings("ignore")
 
 import laya
 
+import readings_cache
+
 TRAIN = "../data/train.jsonl"
 HOLDOUT = "../data/holdout.jsonl"
 OUT = "../models/lumina-router"
@@ -41,6 +43,9 @@ start = time.time()
 print("\nloading the stock model ...")
 with contextlib.redirect_stdout(io.StringIO()):   # hide the library's startup notice
     agent = laya.Agent(vegaml=True)
+saved = readings_cache.use(agent)   # reuse the stock model's saved readings of these tickets
+if saved:
+    print(f"   using {saved} saved readings of the tickets (see readings_cache.py)")
 
 print(f"scoring the stock model on {len(holdout)} held-out tickets ...")
 before = score(agent, holdout)

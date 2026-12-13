@@ -43,15 +43,17 @@
 
 ### Steps
 
-1. Three decision models were downloaded when the codespace was built. In the *TERMINAL* tab, confirm the first one is present. The pull finishes at once because the files are already there.
+1. Four models were downloaded when the codespace was built. In the *TERMINAL* tab, list them:
 ```
-ollama pull tev1:0.8b
+ollama list
 ```
+Three are **decision models**: `tev1:0.8b` (the small one we'll use most), `tev1:4b` (a larger version we'll use as a guard in Lab 3) and `laya` (a decision model from a different maker, which we'll compare at the end of this lab). The fourth, `llama3.2:3b`, is a **regular LLM** that writes sentences. Notice the sizes: the decision models are small enough to answer in a few seconds on a CPU.
 
 <br><br>
 
-2. Ask a yes/no question about a support ticket. The ticket text is the *state*, and `--ask` is the question. The answer is a probability, not a sentence.
+2. Ask a yes/no question about the support ticket in *data/ticket.txt*. The ticket text is the *state*, and `--ask` is the question. The answer is a probability, not a sentence.
 ```
+cat data/ticket.txt
 ollama run tev1:0.8b --ask "Is a refund being requested?" < data/ticket.txt
 ```
 
@@ -71,8 +73,9 @@ ollama run tev1:0.8b \
 
 <br><br>
 
-4. Programs use the same model through the `/v1/systemone` endpoint. Send a prepared request and look at the JSON that comes back: a `choice` with `probabilities`, a `noul` probability for the yes/no question, and a `score`.
+4. Programs use the same model through the `/v1/systemone` endpoint. Look at the prepared request in *data/request.json*, then send it and look at the JSON that comes back: a `choice` with `probabilities`, a `noul` probability for the yes/no question, and a `score`.
 ```
+cat data/request.json
 curl -s http://localhost:11434/v1/systemone -d @data/request.json | python -m json.tool
 ```
 
@@ -80,7 +83,7 @@ curl -s http://localhost:11434/v1/systemone -d @data/request.json | python -m js
 
 <br><br>
 
-5. Now use those answers in a program. Change into the *decisions* directory and merge the completed code into the starter file. Merge each section with the arrow in the middle bar, then close the tab to save.
+5. Now build a program around the same three kinds of questions. Change into the *decisions* directory and merge the completed code into the starter file. The code defines the questions, sends each ticket to the model, and acts on the answers that come back: it routes a ticket on its own only when the model is at least 90% sure, and sends the rest to a person. Merge each section with the arrow in the middle bar, then close the tab to save.
 ```
 cd decisions
 code -d ../extra/lab1_triage.txt triage.py
@@ -90,8 +93,9 @@ code -d ../extra/lab1_triage.txt triage.py
 
 <br><br>
 
-6. Run it. Each ticket gets a team with its probability, a refund probability, an urgency score, and the time the model took.
+6. Look at the six tickets in *data/tickets.jsonl*, then run the program. Each ticket gets a team with its probability, a refund probability, an urgency score, and the time the model took.
 ```
+cat ../data/tickets.jsonl
 python triage.py
 ```
 
@@ -99,7 +103,7 @@ python triage.py
 
 <br><br>
 
-7. Look at the *action* column. The code routes a ticket by itself only when the top probability is 0.80 or higher, and sends it to a person otherwise. Find the ticket that mentions both a login problem and a double charge and note its team and probability.
+7. Look at the *action* column. The code routes a ticket on its own (**AUTO**) only when the team probability is 0.90 or higher. When the team probability is less than 0.90, the action is **REVIEW (model unsure)**, which means a person should handle that ticket. Find the fourth ticket, the one starting "I can't log in after the password reset". The full text you saw in step 6 shows it has two problems: a login failure and a double charge. Note its team, its team probability, and its action.
 
 <br><br>
 
@@ -112,18 +116,18 @@ S1_MODEL=laya python triage.py
 
 <br><br>
 
-9. Compare the two runs: the chosen teams, the probabilities, and the *ms* column. The two models disagree on some tickets and report different certainty on others.
+9. Compare the two runs: the chosen teams, the probabilities, and the *ms* column. The two models disagree on some tickets and report different certainty on others, so a different set of tickets ends up as **REVIEW (model unsure)**. Look at the login-and-double-charge ticket again. The two models may pick different teams for it.
 
 <br><br>
 
-10. Open the next file and read the three settings at the top. This is TypeSafe's own Jev SDK. With these three values it calls the local model instead of the hosted Jev service.
+10. **Optional** (if you have time): open the next file and read the three settings at the top. This is TypeSafe's own Jev SDK. With these three values it calls the local model instead of the hosted Jev service.
 ```
 code jev_sdk_local.py
 ```
 
 <br><br>
 
-11. Run it.
+11. **Optional** (if you have time): run it.
 ```
 python jev_sdk_local.py
 ```
@@ -135,9 +139,9 @@ python jev_sdk_local.py
 **What just happened**
 - A decision model takes a *state* plus typed questions and returns typed answers: a *choice*, a yes/no probability (called a *noul*), or a *score*. It writes no text.
 - All three questions travelled in one request and were answered in one pass.
-- Our code, not the model, decided what to do with an unsure answer. The 0.80 threshold is a policy we set.
+- Our code, not the model, decided what to do with an unsure answer. The 0.90 threshold is a policy we set.
 - Two different open-source models answered the same request through the same endpoint.
-- Code written for hosted Jev reached a local model by changing a URL, a key, and a model name.
+- In the optional steps, code written for hosted Jev reached a local model by changing a URL, a key, and a model name.
 
 <p align="center">
 **[END OF LAB]**
@@ -161,14 +165,14 @@ cat ../data/teams.json
 
 <br><br>
 
-2. Merge in the code that turns a regular LLM into a "teacher" that writes labeled tickets. Close the tab to save when all sections are merged.
+2. To teach a decision model our team codenames, we need a **training dataset**: many tickets, each paired with the team that should handle it. We'll have a regular LLM write that dataset for us. The LLM acts as the "teacher": it reads the team descriptions in *teams.json* and writes tickets that fit each team. Merge in the code for this, then close the tab to save when all sections are merged.
 ```
 code -d ../extra/lab2_make_data.txt make_data.py
 ```
 
 <br><br>
 
-3. Run it to ask the local llama3.2 model for two tickets per team. This takes about a minute. Each ticket prints with its label as it arrives.
+3. Run it to ask the local llama3.2 model for two tickets per team. This takes about a minute. Each ticket prints with its team as it arrives. The program saves all ten examples in *data/generated.jsonl*, one example per line: the ticket (the *state*), the question with only the codenames as answer options, and the right team (*expected*).
 ```
 python make_data.py --per-team 2
 ```
@@ -177,11 +181,22 @@ python make_data.py --per-team 2
 
 <br><br>
 
-4. Generating hundreds of examples this way takes too long for class, so a larger LLM-generated set is in the *data* folder: 160 examples to learn from and 40 held out for testing. Look at the format: a state, the question with bare codenames, and the expected answer.
+4. Ten examples are far too few to train on, and generating hundreds this way takes too long for class. So a larger set made the same way is in the *data* folder: 160 examples to learn from (*train.jsonl*) and 40 held back for testing (*holdout.jsonl*). Look at the first two lines of *train.jsonl*. The format matches what your program just wrote.
 ```
 head -n 2 ../data/train.jsonl
 wc -l ../data/train.jsonl ../data/holdout.jsonl
 ```
+
+Each line is one training example. Here is what its parts mean:
+
+| Part | What it is | Example |
+|------|------------|---------|
+| `state` | The issue the customer reported: the ticket text | "Upgrade just my user to the Pro tier and leave the rest on Basic." |
+| `questions` | What we want the model to decide. Here there is one question, named `team` | `"team": {...}` |
+| `type` | The kind of answer: `choice` means pick one option from a list | `"choice"` |
+| `instructions` | The question in plain words | "Which internal team queue should handle this ticket?" |
+| `criteria` | The options to choose from: just the five codenames, with no descriptions (`null`) | `atlas`, `beacon`, `comet`, `delta`, `echo` |
+| `expected` | The right answer for this ticket. The model learns from it during fitting, and it's how the score is checked during testing | `"team": "echo"` |
 
 <br><br>
 
@@ -194,7 +209,11 @@ python fit_router.py
 
 <br><br>
 
-6. Compare the *stock model* and *your model* lines. Both scores are on the same 40 tickets, which took no part in the fitting.
+6. Look back at the output from step 5 and find these two lines:
+- **stock model**: how many of the 40 test tickets (*holdout.jsonl*) the original model routed to the right team. There are five teams, so random guessing would get about 1 in 5 right (20%). The stock model has never seen these codenames, so it does no better than guessing.
+- **your model**: the same 40 tickets after fitting. None of these tickets were used for training, so this score shows how the model does on tickets it has never seen.
+
+The line in between shows how the 160 examples were used: 120 trained the new layer, and 40 were used to adjust how sure the model says it is. Your numbers may differ slightly from the instructor's.
 
 <br><br>
 
@@ -250,8 +269,9 @@ code -d ../extra/lab3_guard.txt guard.py
 
 <br><br>
 
-2. Run eight recorded tool calls through the guard. Each one is a call an agent proposed, with the verdict a person labeled as correct. This takes about a minute.
+2. Look at the eight recorded tool calls in *data/tool_calls.json*, then run them through the guard. Each one is a call an agent proposed, with the verdict a person labeled as correct. This takes about a minute.
 ```
+cat ../data/tool_calls.json
 python replay.py
 ```
 

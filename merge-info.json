@@ -28,7 +28,7 @@
         "title": "Code decides what to do",
         "note": [
           "**The model reports a probability; this code sets the policy.**",
-          "- At 0.80 or higher the ticket is routed with no person involved",
+          "- At 0.90 or higher the ticket is routed with no person involved",
           "- Below that it goes to a person"
         ]
       }

@@ -11,7 +11,7 @@ import requests
 
 S1_URL = os.environ.get("S1_URL", "http://localhost:11434")
 S1_MODEL = os.environ.get("S1_MODEL", "tev1:0.8b")
-AUTO_THRESHOLD = 0.80   # route without a person only at or above this probability
+AUTO_THRESHOLD = 0.90   # route without a person only at or above this probability
 
 # ── 1. The questions: every possible answer is defined here, in code ─────────
 QUESTIONS = {
