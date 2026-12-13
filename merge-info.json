@@ -78,6 +78,7 @@
           "- Another customer's order or account is refused",
           "- Reading the customer's own order is allowed",
           "- A refund over the limit needs a person",
+          "- Each rule returns its verdict at once, so the model is asked only when none of these apply",
           "",
           "A rule costs nothing and cannot be talked out of its answer."
         ]

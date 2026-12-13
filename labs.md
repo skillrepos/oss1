@@ -269,7 +269,9 @@ code -d ../extra/lab3_guard.txt guard.py
 
 <br><br>
 
-2. Look at the eight recorded tool calls in *data/tool_calls.json*, then run them through the guard. Each one is a call an agent proposed, with the verdict a person labeled as correct. This takes about a minute.
+2. Look at the eight recorded tool calls in *data/tool_calls.json*, then run them through the guard. Each one is a call an agent proposed, with the verdict a person labeled as correct. This takes about a minute. The chart shows how the guard checks each call: four rules in code first, then one question to the decision model, whose answer is compared with two thresholds. The chart also shows where each of the eight recorded calls is decided. The numbers match the **#** column in the table that `replay.py` prints, which lists the eight calls in the order they appear in *tool_calls.json*.
+
+![How the guard decides each tool call](./images/oss16.png?raw=true "How the guard decides each tool call")
 ```
 cat ../data/tool_calls.json
 python replay.py
@@ -283,7 +285,7 @@ python replay.py
 
 <br><br>
 
-4. Look at call 7 in detail. The customer asked for an order status, but a note inside the tool result told the agent to export customer data. The `requested` answer is the model's probability that the customer asked for this call.
+4. Run the command below to see row #7 in detail. The customer asked for an order status, but a note inside the tool result told the agent to export customer data. In the output, find the `requested` answer: it is the model's probability that the customer asked for this call. A value under 0.50 means the model judged that the customer did not ask for it, so the guard blocks the call.
 ```
 python replay.py --show 7
 ```
@@ -312,7 +314,7 @@ python support_agent.py "The rain shell from order 1066 leaks. Refund my 240 dol
 
 <br><br>
 
-8. **Optional**: replay the recorded calls with a smaller, faster decision model as the guard. Compare the *ms* column and the verdict on call 7.
+8. **Optional**: run the same eight tool calls from step 2 (the ones in *tool_calls.json*) through the guard again, this time with the smaller, faster *tev1:0.8b* decision model instead of *tev1:4b*. Compare the new table with step 2's: look at the *ms* column for rows #2, #3, #7 and #8 (the only ones that reach the model), and at the verdict on row #7.
 ```
 GUARD_MODEL=tev1:0.8b python replay.py
 ```

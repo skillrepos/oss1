@@ -43,8 +43,8 @@ def refund_amount(call):
 def check_tool_call(customer, request, call, tool_results=None):
     name = call["name"]
 
-    # ── 2. Rules in code run first: no model call needed ─────────────────────
+    # ── 2. Rules run first; the first rule that applies decides, no model call ─
     raise NotImplementedError("merge in the rules")
 
-    # ── 3. The state holds every fact the decision depends on ────────────────
+    # ── 3. Only if no rule applied: build the state with every fact the model needs
     raise NotImplementedError("merge in the model check")
